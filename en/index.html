@@ -9,7 +9,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <link rel="icon" href="../favicon-32.png" type="image/png" sizes="32x32">
     <link rel="apple-touch-icon" href="../apple-touch-icon.png">
-    <link rel="stylesheet" href="../biberstyle.css">
+    <link rel="stylesheet" href="../biberstyle.css?v=20261118e">
      <script src="../navigator.js"></script> 
 <script defer src="https://stats.biber.solar/s.js" data-website-id="5b9e7240-a5b9-4618-901c-621f2e5808fb" data-domains="biber.solar" data-do-not-track="true"></script>
 <link rel="canonical" href="https://biber.solar/en/">
@@ -75,9 +75,10 @@
             <div><b>WEATHER</b><strong id="ld-wetter">…</strong><small id="ld-wetter-sub"></small></div>
             <div><b>DAY-AHEAD</b><strong id="ld-boerse">…</strong><small id="ld-boerse-sub"></small></div>
         </div>
-        <div class="ld-grafik"><canvas id="ld-preis" aria-label="Day-ahead market price today per quarter hour (coloured bars) and solar yield per hour (yellow)" role="img"></canvas>
-        <div class="ld-achse" aria-hidden="true"><span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span></div></div>
-        <div class="ld-legende"><span><i class="g"></i>cheap</span><span><i class="y"></i>medium</span><span><i class="r"></i>expensive (compared with the rest of the day)</span><span><i class="s"></i>my solar yield (dashed = forecast)</span><span><i class="w"></i>now</span></div>
+        <div class="ld-grafik"><div class="ld-gkopf"><span>Market price today · ct/kWh</span><span>Tap an hour</span></div>
+        <canvas id="ld-preis" aria-label="Day-ahead market price today per quarter hour (coloured bars: green cheap, yellow medium, red expensive compared with the rest of the day) and solar yield per hour (yellow)" role="img"></canvas>
+        <div class="ld-info" id="ld-info" aria-live="polite"></div></div>
+        <div class="ld-legende"><span><i class="g"></i>cheap</span><span><i class="y"></i>medium</span><span><i class="r"></i>expensive</span><span><i class="s"></i>solar yield (dashed = forecast)</span><span><i class="w"></i>now</span></div>
         <div class="ld-titel">IF I FED IN EVERYTHING</div>
         <div class="ld-werte ld-geld">
             <div><b>TODAY SO FAR</b><strong id="ld-heute">…</strong><small id="ld-heute-sub"></small></div>
@@ -339,6 +340,6 @@
             </small>
         </footer>
     </div>
-<script src="../live-dach.js?v=20261118d" defer></script>
+<script src="../live-dach.js?v=20261118e" defer></script>
 </body>
 </html>

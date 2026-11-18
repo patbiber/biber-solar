@@ -147,39 +147,62 @@
     return s + "</svg>";
   }
 
-  // ---------- Preisgrafik: Day-Ahead je Viertelstunde, Solarertrag je Stunde ----------
+  // ---------- Preisgrafik: Day-Ahead-Preis (Balken) und Solarertrag je Stunde (gelbe Fläche) ----------
+  // Schmal (Handy): Stundenbalken statt Viertelstunden. Antippen/Zeigen wählt eine Stunde, darunter stehen die Werte.
+  let wahl = null;
+  function stunden() {
+    const pr = D.boerse.preise_heute || [], h = [];
+    for (let i = 0; i < 24; i++) {
+      const v = pr.filter(p => +p.zeit.slice(0, 2) === i).map(p => p.rp);
+      h.push(v.length ? v.reduce((a, b) => a + b, 0) / v.length : null);
+    }
+    return h;
+  }
   function preisGrafik() {
     const cv = $("ld-preis"), r = window.devicePixelRatio || 1;
-    const PW = cv.clientWidth || 600, PH = cv.clientHeight || 140;
+    const PW = cv.clientWidth || 600, PH = cv.clientHeight || 160;
     cv.width = PW * r; cv.height = PH * r;
     const c = cv.getContext("2d"); c.scale(r, r); c.clearRect(0, 0, PW, PH);
-    if (!D) return;
-    const pr = D.boerse.preise_heute || [];
-    if (!pr.length) return;
-    const top = 14, unten = PH - 4, hoch = unten - top;
+    if (!D || !(D.boerse.preise_heute || []).length) return;
+    const pr = D.boerse.preise_heute, ph = stunden();
+    const L = 30, R = PW - 2, top = 8, unten = PH - 20, hoch = unten - top, breit = R - L;
     const mx = Math.max(5, ...pr.map(p => p.rp)), mn = Math.min(0, ...pr.map(p => p.rp));
-    const y = (v) => unten - (v - mn) / (mx - mn) * hoch;
-    const lo = Math.min(...pr.map(p => p.rp)), sp = (mx - lo) || 1, bw = PW / 96;
-    // Hilfslinien mit Preis
-    c.font = "11px system-ui, sans-serif"; c.textBaseline = "bottom";
-    [mx, (mx + Math.max(mn, 0)) / 2].forEach(v => {
-      c.fillStyle = "rgba(255,255,255,0.08)"; c.fillRect(0, Math.round(y(v)), PW, 1);
-      c.fillStyle = "rgba(255,255,255,0.5)"; c.fillText(`${zahl(v, 0)} ${T.rp}`, 2, Math.round(y(v)) - 1);
+    const y = (v) => unten - (v - mn) / (mx - mn) * hoch, xh = (h) => L + h / 24 * breit;
+    const lo = Math.min(...pr.map(p => p.rp)), sp = (mx - lo) || 1;
+    const farbe = (v) => v < 0 ? "#40c8ff" : (v - lo) / sp < 1 / 3 ? "#01c301" : (v - lo) / sp < 2 / 3 ? "#ffc107" : "#ff5a4e";
+    const jetzt = new Date(), hJ = jetzt.getHours(), hS = wahl ?? hJ;
+    // Raster und Preis-Beschriftung links
+    c.font = "11px system-ui, sans-serif"; c.textAlign = "right"; c.textBaseline = "middle";
+    const schritt = mx - mn > 40 ? 20 : mx - mn > 16 ? 10 : 5;
+    for (let v = Math.ceil(mn / schritt) * schritt; v <= mx; v += schritt) {
+      c.fillStyle = v === 0 ? "rgba(255,255,255,0.25)" : "rgba(255,255,255,0.08)"; c.fillRect(L, Math.round(y(v)), breit, 1);
+      c.fillStyle = "rgba(255,255,255,0.55)"; c.fillText(zahl(v, 0), L - 6, y(v));
+    }
+    // gewählte Stunde hinterlegen
+    c.fillStyle = "rgba(255,255,255,0.08)"; c.fillRect(xh(hS), top, breit / 24, hoch);
+    // Preisbalken: Viertelstunden, wenn Platz ist, sonst Stunden
+    const proQ = breit / 96 >= 4;
+    c.globalAlpha = 0.8;
+    if (proQ) pr.forEach(p => {
+      const i = +p.zeit.slice(0, 2) * 4 + +p.zeit.slice(3, 5) / 15, w = breit / 96;
+      c.fillStyle = farbe(p.rp);
+      c.fillRect(L + i * w + 0.5, Math.min(y(0), y(p.rp)), w - 1, Math.max(Math.abs(y(0) - y(p.rp)), 1));
     });
-    pr.forEach((p) => {
-      const i = +p.zeit.slice(0, 2) * 4 + +p.zeit.slice(3, 5) / 15, q = (p.rp - lo) / sp;
-      c.fillStyle = p.rp < 0 ? "#40c8ff" : q < 1 / 3 ? "rgba(1,195,1,0.75)" : q < 2 / 3 ? "rgba(255,193,7,0.75)" : "rgba(255,90,78,0.75)";
-      const y0 = y(0), y1 = y(p.rp);
-      c.fillRect(i * bw + 0.5, Math.min(y0, y1), Math.max(bw - 1, 1), Math.max(Math.abs(y0 - y1), 1));
+    else ph.forEach((v, h) => {
+      if (v == null) return;
+      const w = breit / 24;
+      c.fillStyle = farbe(v);
+      c.fillRect(xh(h) + 1, Math.min(y(0), y(v)), w - 2, Math.max(Math.abs(y(0) - y(v)), 1));
     });
-    // Solarertrag als Fläche (gemessen) und gestrichelte Linie (Prognose)
+    c.globalAlpha = 1;
+    // Solarertrag (eigene Skala): gemessen als Fläche, Prognose gestrichelt
     const kmax = Math.max(0.5, ...D.kurve.map(k => Math.max(k.ist_kwh || 0, k.prog_kwh || 0)));
-    const ky = (v) => unten - v / kmax * (hoch - 6);
-    const pts = (feld) => D.kurve.map((k, h) => [(h + 0.5) * PW / 24, k[feld]]).filter(p => p[1] != null);
+    const ky = (v) => unten - v / kmax * (hoch - 4);
+    const pts = (feld) => D.kurve.map((k, h) => [xh(h + 0.5), k[feld]]).filter(p => p[1] != null);
     const ist = pts("ist_kwh");
     if (ist.length) {
       const g = c.createLinearGradient(0, top, 0, unten);
-      g.addColorStop(0, "rgba(255,214,74,0.55)"); g.addColorStop(1, "rgba(255,214,74,0.05)");
+      g.addColorStop(0, "rgba(255,214,74,0.5)"); g.addColorStop(1, "rgba(255,214,74,0.04)");
       c.beginPath(); c.moveTo(ist[0][0], unten); ist.forEach(([x, v]) => c.lineTo(x, ky(v)));
       c.lineTo(ist[ist.length - 1][0], unten); c.closePath(); c.fillStyle = g; c.fill();
       c.beginPath(); ist.forEach(([x, v], i) => i ? c.lineTo(x, ky(v)) : c.moveTo(x, ky(v)));
@@ -189,11 +212,35 @@
     const prog = pts("prog_kwh").filter(([x]) => x >= letzt);
     if (prog.length > 1) {
       c.beginPath(); prog.forEach(([x, v], i) => i ? c.lineTo(x, ky(v)) : c.moveTo(x, ky(v)));
-      c.setLineDash([4, 4]); c.strokeStyle = "rgba(255,214,74,0.7)"; c.lineWidth = 2; c.stroke(); c.setLineDash([]);
+      c.setLineDash([4, 4]); c.strokeStyle = "rgba(255,214,74,0.75)"; c.lineWidth = 2; c.stroke(); c.setLineDash([]);
     }
-    const now = new Date(), xn = (now.getHours() * 60 + now.getMinutes()) / 1440 * PW;
-    c.fillStyle = "#fff"; c.fillRect(Math.round(xn), top - 6, 1.5, hoch + 6);
+    // jetzt
+    const xn = L + (hJ * 60 + jetzt.getMinutes()) / 1440 * breit;
+    c.fillStyle = "#fff"; c.fillRect(Math.round(xn), top, 1.5, hoch);
+    // Stunden unten
+    c.textAlign = "center"; c.textBaseline = "top"; c.fillStyle = "rgba(255,255,255,0.55)";
+    (breit < 360 ? [0, 6, 12, 18, 24] : [0, 3, 6, 9, 12, 15, 18, 21, 24]).forEach(h => {
+      c.fillRect(xh(h), unten, 1, 4);
+      c.fillText(String(h).padStart(2, "0"), Math.min(Math.max(xh(h), L + 8), R - 8), unten + 6);
+    });
+    // Werte der gewählten Stunde
+    const k = D.kurve[hS] || {}, solar = k.ist_kwh != null ? k.ist_kwh : k.prog_kwh;
+    const von = String(hS).padStart(2, "0"), bis = String(hS + 1).padStart(2, "0");
+    $("ld-info").innerHTML = `<b>${von}–${bis} ${EN ? "h" : "Uhr"}${wahl == null ? (EN ? " (now)" : " (jetzt)") : ""}</b>`
+      + ` · ${EN ? "price" : "Börse"} ${ph[hS] == null ? "–" : zahl(ph[hS], 1) + " " + T.rpkwh}`
+      + ` · ${EN ? "solar" : "Solar"} ${solar == null ? "–" : zahl(solar, 2) + " kWh" + (k.ist_kwh == null ? (EN ? " (forecast)" : " (Prognose)") : "")}`
+      + (solar && ph[hS] != null ? ` = ${chf(solar * ph[hS] / 100)}` : "");
   }
+  (function auswahl() {
+    const cv = $("ld-preis");
+    const stunde = (e) => {
+      const b = cv.getBoundingClientRect(), x = e.clientX - b.left - 30;
+      return Math.min(23, Math.max(0, Math.floor(x / (b.width - 32) * 24)));
+    };
+    cv.addEventListener("pointermove", (e) => { if (e.pointerType === "mouse" && D) { wahl = stunde(e); preisGrafik(); } });
+    cv.addEventListener("pointerdown", (e) => { if (D) { wahl = stunde(e); preisGrafik(); } });
+    cv.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse" && D) { wahl = null; preisGrafik(); } });
+  })();
 
   function anzeigen() {
     const v = D.wenn_alles_eingespeist, w = D.wetter || {}, b = D.boerse;
