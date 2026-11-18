@@ -38,6 +38,7 @@
         <nav>
           <ul class="menu">
             <a href="#start">👋 Hello</a>
+            <a href="#LiveDach">📡 Live from the roof</a>
             <a href="#UpGrid">⚡ UpGrid</a>
             <a href="#Domus">🎮 Domus</a>
             <a href="#Kurzfilm">🍿 Short film</a>
@@ -63,6 +64,34 @@
                 <p>When I'm not at the computer, I'm out with my kids, on my bike, on a snowboard or on a surfboard. Otherwise I enjoy reading and cooking.</p>
                 <p>Solar, IT or just to say hello: <a href="#contact">feel free to get in touch</a>.</p>
          </section>
+
+<section id="LiveDach">
+    <h2>📡 Live from my roof</h2>
+    <div class="ld-kachel">
+        <div class="ld-kopf"><span>HOMI 64 · UERIKON</span><span id="ld-stand">…</span></div>
+        <canvas id="ld-szene" aria-label="Pixel picture of my house with its solar roof and the current weather in Uerikon" role="img"></canvas>
+        <div class="ld-werte">
+            <div><b>SUN NOW</b><strong id="ld-pv">…</strong><small id="ld-pv-sub"></small></div>
+            <div><b>WEATHER</b><strong id="ld-wetter">…</strong><small id="ld-wetter-sub"></small></div>
+            <div><b>DAY-AHEAD</b><strong id="ld-boerse">…</strong><small id="ld-boerse-sub"></small></div>
+        </div>
+        <canvas id="ld-preis" aria-label="Day-ahead market price today per quarter hour (coloured bars) and solar yield per hour (yellow)" role="img"></canvas>
+        <div class="ld-achse" aria-hidden="true"><span>00</span><span>06</span><span>12</span><span>18</span></div>
+        <div class="ld-legende"><span class="g">■</span> cheap <span class="y">■</span> medium <span class="r">■</span> expensive (compared with the rest of the day) · <span class="s">▬</span> my solar yield (pale = forecast) <span class="w">|</span> now</div>
+        <div class="ld-titel">IF I FED IN EVERYTHING</div>
+        <div class="ld-werte ld-geld">
+            <div><b>TODAY SO FAR</b><strong id="ld-heute">…</strong><small id="ld-heute-sub"></small></div>
+            <div><b>EXPECTED TODAY</b><strong id="ld-erwartet">…</strong><small id="ld-erwartet-sub"></small></div>
+            <div><b>YESTERDAY</b><strong id="ld-gestern">…</strong><small id="ld-gestern-sub"></small></div>
+            <div><b>AVG 30 DAYS</b><strong id="ld-schnitt">…</strong><small id="ld-schnitt-sub"></small></div>
+        </div>
+        <p class="ld-fehler" id="ld-fehler" hidden></p>
+    </div>
+    <p>This is my house in Uerikon as <a href="#Domus">homi</a> sees it right now: how much power the solar system is producing, what the weather is like and what electricity costs on the exchange.</p>
+    <p><b>Day-ahead price:</b> the price on the Swiss power exchange for the next day, a separate price for every quarter hour. From 2028 this is the price I get for solar power I feed into the grid. So the tile works out what my system would earn if I fed in <i>all</i> of its solar power: per kilowatt hour and per day.</p>
+    <p>But I don't. homi is optimised for self-consumption: power we use in the house ourselves is power I don't have to buy at a high price, and that pays off more. How much we use ourselves isn't shown here for privacy reasons, because it would reveal when someone is at home.</p>
+    <p class="note">Market price: EPEX Spot day-ahead Switzerland via <a href="https://www.energy-charts.info" target="_blank" rel="nofollow noopener">Energy-Charts</a> (Fraunhofer ISE, CC BY 4.0), converted to Swiss francs at the SNB daily rate · Weather: <a href="https://open-meteo.com" target="_blank" rel="nofollow noopener">Open-Meteo</a> (CC BY 4.0) · Solar output: my own measurement, updated every minute.</p>
+</section>
 
 <section id="UpGrid">
     <div class="upgrid-logo" aria-hidden="true">UP<span>GRID</span></div>
@@ -310,5 +339,6 @@
             </small>
         </footer>
     </div>
+<script src="../live-dach.js?v=20261118a" defer></script>
 </body>
 </html>

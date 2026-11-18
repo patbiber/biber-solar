@@ -38,6 +38,7 @@
         <nav>
           <ul class="menu">
             <a href="#start">👋 Grüezi</a>
+            <a href="#LiveDach">📡 Live vom Dach</a>
             <a href="#UpGrid">⚡ UpGrid</a>
             <a href="#Domus">🎮 Domus</a>
             <a href="#Kurzfilm">🍿 Kurzfilm</a>
@@ -63,6 +64,34 @@
                 <p>Wenn ich nicht am Rechner sitze, bin ich mit meinen Kids unterwegs, auf dem Velo, auf dem Snowboard oder auf dem Surfbrett. Und sonst lese oder koche ich gern.</p>
                 <p>Ob Solar, IT oder einfach so: <a href="#contact">melde dich gern</a>.</p>
          </section>
+
+<section id="LiveDach">
+    <h2>📡 Live vom Dach</h2>
+    <div class="ld-kachel">
+        <div class="ld-kopf"><span>HOMI 64 · UERIKON</span><span id="ld-stand">…</span></div>
+        <canvas id="ld-szene" aria-label="Pixel-Bild meines Hauses mit Solardach und dem aktuellen Wetter in Uerikon" role="img"></canvas>
+        <div class="ld-werte">
+            <div><b>SONNE JETZT</b><strong id="ld-pv">…</strong><small id="ld-pv-sub"></small></div>
+            <div><b>WETTER</b><strong id="ld-wetter">…</strong><small id="ld-wetter-sub"></small></div>
+            <div><b>DAY-AHEAD</b><strong id="ld-boerse">…</strong><small id="ld-boerse-sub"></small></div>
+        </div>
+        <canvas id="ld-preis" aria-label="Day-Ahead-Börsenpreis heute je Viertelstunde (farbige Balken) und Solarertrag je Stunde (gelb)" role="img"></canvas>
+        <div class="ld-achse" aria-hidden="true"><span>00</span><span>06</span><span>12</span><span>18</span></div>
+        <div class="ld-legende"><span class="g">■</span> günstig <span class="y">■</span> mittel <span class="r">■</span> teuer (im Vergleich zum Tag) · <span class="s">▬</span> mein Solarertrag (blass = Prognose) <span class="w">|</span> jetzt</div>
+        <div class="ld-titel">WENN ICH ALLES EINSPEISEN WÜRDE</div>
+        <div class="ld-werte ld-geld">
+            <div><b>HEUTE BISHER</b><strong id="ld-heute">…</strong><small id="ld-heute-sub"></small></div>
+            <div><b>HEUTE ERWARTET</b><strong id="ld-erwartet">…</strong><small id="ld-erwartet-sub"></small></div>
+            <div><b>GESTERN</b><strong id="ld-gestern">…</strong><small id="ld-gestern-sub"></small></div>
+            <div><b>Ø 30 TAGE</b><strong id="ld-schnitt">…</strong><small id="ld-schnitt-sub"></small></div>
+        </div>
+        <p class="ld-fehler" id="ld-fehler" hidden></p>
+    </div>
+    <p>Das ist mein Haus in Uerikon, so wie es <a href="#Domus">homi</a> gerade sieht: Wie viel Strom die Solaranlage jetzt liefert, wie das Wetter ist und was der Strom an der Börse kostet.</p>
+    <p><b>Day-Ahead-Preis:</b> Der Strompreis der Schweizer Strombörse für den nächsten Tag, jede Viertelstunde ein eigener Preis. Ab 2028 ist das der Preis, den ich für Solarstrom bekomme, den ich ins Netz einspeise. Die Kachel rechnet darum vor, was meine Anlage verdienen würde, wenn ich <i>allen</i> Solarstrom einspeisen würde: pro Kilowattstunde und pro Tag.</p>
+    <p>Das mache ich aber nicht. homi ist auf Eigenverbrauch optimiert: Strom, den wir im Haus selbst brauchen, muss ich nicht teuer einkaufen, und das lohnt sich mehr. Wie viel wir selbst verbrauchen, zeige ich hier aus Datenschutzgründen nicht, denn daran sieht man, wann jemand zu Hause ist.</p>
+    <p class="note">Börsenpreis: EPEX Spot Day-Ahead Schweiz via <a href="https://www.energy-charts.info" target="_blank" rel="nofollow noopener">Energy-Charts</a> (Fraunhofer ISE, CC BY 4.0), in Franken umgerechnet mit dem Tageskurs der SNB · Wetter: <a href="https://open-meteo.com" target="_blank" rel="nofollow noopener">Open-Meteo</a> (CC BY 4.0) · Solarleistung: eigene Messung, jede Minute neu.</p>
+</section>
 
 <section id="UpGrid">
     <div class="upgrid-logo" aria-hidden="true">UP<span>GRID</span></div>
@@ -310,5 +339,6 @@
             </small>
         </footer>
     </div>
+<script src="live-dach.js?v=20261118a" defer></script>
 </body>
 </html>

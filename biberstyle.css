@@ -547,3 +547,34 @@ header nav{ flex: 1; }
 @media (max-width: 700px){
   nav{ order: 3; }          /* Menü klappt unter Hamburger und Umschalter auf */
 }
+
+/* #LiveDach: Kachel «Live vom Dach» im C64-Look (live-dach.js, Daten von /api/sonne) */
+@font-face{ font-family:"Press Start 2P"; src:url("fonts/PressStart2P.woff2") format("woff2"); font-display:swap; }
+@font-face{ font-family:"VT323"; src:url("fonts/VT323.woff2") format("woff2"); font-display:swap; }
+.ld-kachel{
+  background:#2a2a8c; border:6px solid #7b7bf0; border-radius:6px; padding:10px;
+  font-family:"VT323", monospace; color:#d8d8ff; box-shadow:0 0 0 3px #101040, var(--shadow2); margin:8px 0 16px;
+}
+.ld-kopf{ display:flex; justify-content:space-between; font-family:"Press Start 2P", monospace; font-size:10px; color:#a5a5ff; margin-bottom:8px; }
+#ld-szene, #ld-preis{ display:block; width:100%; height:auto; image-rendering:pixelated; image-rendering:crisp-edges; border:3px solid #101040; background:#101828; }
+#ld-szene{ aspect-ratio:160/90; }
+#ld-preis{ aspect-ratio:192/60; margin-top:10px; border-bottom:0; }
+.ld-achse{ display:grid; grid-template-columns:repeat(4,1fr); background:#101828; border:3px solid #101040; border-top:0; font-size:15px; color:#8a94a8; padding:0 0 2px 3px; }
+.ld-werte{ display:grid; grid-template-columns:repeat(3, 1fr); gap:6px; margin-top:10px; }
+.ld-geld{ grid-template-columns:repeat(4, 1fr); }
+.ld-werte > div{ background:#101040; padding:6px 8px; border-radius:3px; min-width:0; }
+.ld-werte b{ display:block; font-family:"Press Start 2P", monospace; font-size:8px; font-weight:normal; color:#7b7bf0; letter-spacing:.5px; }
+.ld-werte strong{ display:block; font-family:"Press Start 2P", monospace; font-size:clamp(11px, 2.2vw, 16px); color:#ffd23f; margin:6px 0 4px; white-space:nowrap; }
+.ld-geld strong{ color:#5dff72; }
+.ld-werte small{ display:block; font-size:17px; line-height:1.05; color:#b8b8f0; }
+.ld-legende{ font-size:16px; color:#b8b8f0; margin-top:4px; }
+.ld-legende .g{ color:#2fa83c; } .ld-legende .y{ color:#c9a227; } .ld-legende .r{ color:#c0473b; }
+.ld-legende .s{ color:#ffe14d; } .ld-legende .w{ color:#fff; font-weight:bold; }
+.ld-titel{ font-family:"Press Start 2P", monospace; font-size:10px; color:#fff; margin-top:14px; }
+.ld-fehler{ font-family:"Press Start 2P", monospace; font-size:9px; color:#ff6b5b; margin:10px 0 0; animation:ld-blink 1s steps(2) infinite; }
+@keyframes ld-blink{ 50%{ opacity:.3; } }
+@media (max-width:620px){
+  .ld-werte{ grid-template-columns:1fr 1fr 1fr; } .ld-geld{ grid-template-columns:1fr 1fr; }
+  .ld-werte small{ font-size:15px; } .ld-kachel{ padding:7px; border-width:4px; }
+}
+@media (max-width:400px){ .ld-werte{ grid-template-columns:1fr 1fr; } .ld-werte > div:nth-child(3):last-child{ grid-column:1 / -1; } .ld-kopf{ font-size:8px; } }
