@@ -609,10 +609,17 @@ header nav{ flex: 1; }
 
 /* #contact: alle Kontaktwege als Wolke (.kontakt-wolke): Telefon und Mail gelb hervorgehoben, Messenger, Profile,
    Schlüssel und Adresse als Pillen mit Symbol; bricht frei um (Patrick 18.11.2026) */
-.kontakt-wolke{ display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin:18px 0 6px; max-width:640px; }
+.kontakt-wolke{ display:flex; flex-wrap:wrap; align-items:center; gap:12px; margin:22px 0 6px; }   /* ganze Breite neben dem Foto */
 .kontakt-wolke a{ display:inline-flex; align-items:center; gap:8px; padding:8px 14px 8px 11px; border-radius:999px;
   background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.14); color:var(--text); font-weight:600;
   font-size:.95rem; text-decoration:none; transition:background .15s, border-color .15s, transform .15s; }
+/* am Computer füllen die Pillen jede Zeile bis zum Foto und sind etwas grösser, damit die Wolke den Platz neben dem Foto nutzt */
+@media (min-width:621px){
+  .kontakt-wolke{ gap:14px; }
+  .kontakt-wolke a{ flex:1 1 auto; justify-content:center; font-size:1.02rem; padding:12px 18px 12px 14px; }
+  .kontakt-wolke a.wk-haupt{ font-size:1.15rem; padding:14px 22px 14px 18px; }
+  .kontakt-wolke svg, .kontakt-wolke img{ width:22px; height:22px; }
+}
 .kontakt-wolke a:hover, .kontakt-wolke a:focus-visible{ background:rgba(255,255,255,.12); border-color:rgba(255,255,255,.3); transform:translateY(-2px); }
 .kontakt-wolke svg, .kontakt-wolke img{ width:20px; height:20px; flex:none; }
 .kontakt-wolke a[href*="linkedin"] svg{ background:#fff; border-radius:3px; }
