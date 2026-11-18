@@ -68,16 +68,16 @@
 <section id="LiveDach">
     <h2>📡 Live from my roof</h2>
     <div class="ld-kachel">
-        <div class="ld-kopf"><span>HOMI 64 · UERIKON</span><span id="ld-stand">…</span></div>
-        <canvas id="ld-szene" aria-label="Pixel picture of my house with its solar roof and the current weather in Uerikon" role="img"></canvas>
+        <div class="ld-kopf"><span class="ld-live">Uerikon, Lake Zurich</span><span id="ld-stand">…</span></div>
+        <div id="ld-szene" role="img" aria-label="Picture of my house with its solar roof, sky following the current weather in Uerikon"></div>
         <div class="ld-werte">
             <div><b>SUN NOW</b><strong id="ld-pv">…</strong><small id="ld-pv-sub"></small></div>
             <div><b>WEATHER</b><strong id="ld-wetter">…</strong><small id="ld-wetter-sub"></small></div>
             <div><b>DAY-AHEAD</b><strong id="ld-boerse">…</strong><small id="ld-boerse-sub"></small></div>
         </div>
-        <canvas id="ld-preis" aria-label="Day-ahead market price today per quarter hour (coloured bars) and solar yield per hour (yellow)" role="img"></canvas>
-        <div class="ld-achse" aria-hidden="true"><span>00</span><span>06</span><span>12</span><span>18</span></div>
-        <div class="ld-legende"><span class="g">■</span> cheap <span class="y">■</span> medium <span class="r">■</span> expensive (compared with the rest of the day) · <span class="s">▬</span> my solar yield (pale = forecast) <span class="w">|</span> now</div>
+        <div class="ld-grafik"><canvas id="ld-preis" aria-label="Day-ahead market price today per quarter hour (coloured bars) and solar yield per hour (yellow)" role="img"></canvas>
+        <div class="ld-achse" aria-hidden="true"><span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span></div></div>
+        <div class="ld-legende"><span><i class="g"></i>cheap</span><span><i class="y"></i>medium</span><span><i class="r"></i>expensive (compared with the rest of the day)</span><span><i class="s"></i>my solar yield (dashed = forecast)</span><span><i class="w"></i>now</span></div>
         <div class="ld-titel">IF I FED IN EVERYTHING</div>
         <div class="ld-werte ld-geld">
             <div><b>TODAY SO FAR</b><strong id="ld-heute">…</strong><small id="ld-heute-sub"></small></div>
@@ -339,6 +339,6 @@
             </small>
         </footer>
     </div>
-<script src="../live-dach.js?v=20261118a" defer></script>
+<script src="../live-dach.js?v=20261118d" defer></script>
 </body>
 </html>

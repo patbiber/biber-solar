@@ -1,5 +1,6 @@
-// Kachel «Live vom Dach» (#LiveDach): Pixel-Haus mit Wetter, Solarleistung, Day-Ahead-Preis und was die Anlage
-// verdienen würde, wenn aller Solarstrom zum Börsenpreis eingespeist würde. Daten: /api/sonne (homi auf dem
+// Kachel «Live vom Dach» (#LiveDach): modernes Bild meines Hauses mit Himmel nach dem echten Wetter (Bewölkung,
+// Regen/Schnee/Nebel/Gewitter, Sonnenstand nach Uhrzeit und Jahreszeit), Solarleistung, Day-Ahead-Preis und was die
+// Anlage verdienen würde, wenn aller Solarstrom zum Börsenpreis eingespeist würde. Daten: /api/sonne (homi auf dem
 // eigenen Server, nur Sonne/Wetter/Börse – kein Verbrauch). Sprache aus <html lang>.
 (function () {
   "use strict";
@@ -9,150 +10,202 @@
       53: "drizzle", 55: "drizzle", 61: "light rain", 63: "rain", 65: "heavy rain", 71: "light snow", 73: "snow",
       75: "heavy snow", 77: "snow grains", 80: "showers", 81: "showers", 82: "heavy showers", 85: "snow showers",
       86: "snow showers", 95: "thunderstorm", 96: "thunderstorm", 99: "thunderstorm" },
-    aus: "offline", nacht: "night – the panels are asleep", jetzt: "now", wind: "wind",
-    tag: "day", kwhrp: (k, r) => `${k} kWh × avg ${r} ct`, proTag: "/day", erw: "expected today",
+    aus: "offline", nacht: "night – the panels are asleep", wind: "wind", heute: "today", rp: "ct", rpkwh: "ct/kWh",
+    kwhrp: (k, r) => `${k} kWh × avg ${r} ct/kWh`, proTag: "per day", wolken: "cloud cover",
     fehlt: "homi can't be reached right now – back soon.", stand: "as of",
   } : {
     wetter: { 0: "klar", 1: "meist sonnig", 2: "teils bewölkt", 3: "bedeckt", 45: "Nebel", 48: "Nebel", 51: "Niesel",
       53: "Niesel", 55: "Niesel", 61: "leichter Regen", 63: "Regen", 65: "starker Regen", 71: "leichter Schnee",
       73: "Schnee", 75: "viel Schnee", 77: "Griesel", 80: "Schauer", 81: "Schauer", 82: "starke Schauer",
       85: "Schneeschauer", 86: "Schneeschauer", 95: "Gewitter", 96: "Gewitter", 99: "Gewitter" },
-    aus: "offline", nacht: "Nacht – die Module schlafen", jetzt: "jetzt", wind: "Wind",
-    tag: "Tag", kwhrp: (k, r) => `${k} kWh × Ø ${r} Rp.`, proTag: "/Tag", erw: "erwartet heute",
+    aus: "offline", nacht: "Nacht – die Module schlafen", wind: "Wind", heute: "heute", rp: "Rp.", rpkwh: "Rp./kWh",
+    kwhrp: (k, r) => `${k} kWh × Ø ${r} Rp./kWh`, proTag: "pro Tag", wolken: "Bewölkung",
     fehlt: "homi ist gerade nicht erreichbar – gleich wieder da.", stand: "Stand",
   };
   const $ = (id) => document.getElementById(id);
   const zahl = (v, n = 1) => v == null ? "–" : Number(v).toLocaleString(EN ? "en-GB" : "de-CH",
     { minimumFractionDigits: n, maximumFractionDigits: n });
   const chf = (v) => v == null ? "–" : "CHF " + zahl(v, 2);
-  let D = null, t0 = performance.now();
-
-  // ---------- Pixel-Szene (160 × 90, hochskaliert) ----------
-  const W = 160, H = 90;
-  const szene = $("ld-szene"), g = szene.getContext("2d");
-  szene.width = W; szene.height = H;
-  const px = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(x | 0, y | 0, w | 0, h | 0); };
-  const art = (code) => code == null ? "klar" : code >= 95 ? "gewitter" : (code >= 71 && code <= 77) || code >= 85
-    ? "schnee" : code >= 51 ? "regen" : code >= 45 ? "nebel" : code >= 3 ? "bedeckt" : code >= 2 ? "teils" : "klar";
   const minuten = (hhmm) => hhmm ? +hhmm.slice(0, 2) * 60 + +hhmm.slice(3, 5) : null;
+  let D = null;
 
-  function wolke(x, y, c) {
-    px(x + 4, y, 14, 4, c); px(x, y + 3, 26, 5, c); px(x + 8, y - 3, 8, 4, c);
-  }
-  function zeichnen(t) {
-    const w = D && D.wetter || {}, a = art(w.code), nacht = D ? !w.tag : false;
-    const pv = D && D.pv_w || 0, kwp = (D && D.kwp || 8) * 1000, rel = Math.min(pv / kwp, 1);
-    // Himmel
-    const himmel = nacht ? ["#0b1030", "#1a2150"] : a === "klar" || a === "teils" ? ["#3c6fd8", "#8fb8ff"]
-      : a === "gewitter" ? ["#2a2a3a", "#4a4a5e"] : ["#6c7890", "#a2acbd"];
-    for (let y = 0; y < 60; y += 3) px(0, y, W, 3, y < 30 ? himmel[0] : himmel[1]);
-    if (nacht) for (let i = 0; i < 24; i++) {
-      const sx = (i * 53) % W, sy = (i * 29) % 40;
-      if ((Math.floor(t / 700) + i) % 7) px(sx, sy, 1, 1, "#fff");
-    }
-    // Sonne bzw. Mond auf dem Tagesbogen
-    const auf = minuten(w.aufgang) ?? 420, unter = minuten(w.untergang) ?? 1020;
-    const now = new Date(), m = now.getHours() * 60 + now.getMinutes();
+  // ---------- Szene als SVG (640 × 300) ----------
+  // Niederschlagsart aus dem WMO-Wettercode
+  const art = (c) => c == null ? null : c >= 95 ? "gewitter" : (c >= 71 && c <= 77) || c === 85 || c === 86 ? "schnee"
+    : c >= 51 ? "regen" : c === 45 || c === 48 ? "nebel" : null;
+
+  function szene() {
+    const w = D.wetter || {}, now = new Date(), m = now.getHours() * 60 + now.getMinutes();
+    const auf = minuten(w.aufgang) ?? 450, unter = minuten(w.untergang) ?? 1000;
+    const phase = m < auf - 30 || m > unter + 30 ? "nacht" : m < auf + 40 || m > unter - 40 ? "daemmerung" : "tag";
+    const nieder = art(w.code);
+    // Bewölkung in %: gemessen, sonst aus dem Wettercode geschätzt
+    const wolken = w.wolken_pct ?? ({ 0: 5, 1: 25, 2: 55, 3: 95 }[w.code] ?? (nieder ? 90 : 40));
+    const trueb = wolken > 70 || nieder;
+    const rel = Math.min((D.pv_w || 0) / ((D.kwp || 8) * 1000), 1);
+
+    // Farben je Tageszeit und Wetter
+    const himmel = phase === "nacht" ? ["#060b1f", "#17234a"]
+      : phase === "daemmerung" ? (trueb ? ["#4b5571", "#c9a48f"] : ["#2a3d78", "#ffad6b"])
+      : trueb ? ["#7f8a99", "#c9d0d8"] : wolken > 35 ? ["#4c8ad6", "#cfe3f6"] : ["#2b7de0", "#a9d6ff"];
+    const n8 = phase === "nacht";
+    const berg = n8 ? "#1b2440" : trueb ? "#8c97a6" : "#7d98b8", hang = n8 ? "#1a2a2a" : trueb ? "#5f7a63" : "#4f8a5a";
+    const see = n8 ? ["#0d1a35", "#0a1328"] : trueb ? ["#7d8fa3", "#5b6f86"] : ["#4f8fd0", "#2c6aa8"];
+    const rasen = nieder === "schnee" ? (n8 ? ["#9aa3b8", "#6d7690"] : ["#ffffff", "#dfe6ee"]) : n8 ? ["#1b3322", "#0f2016"] : ["#7cbf5a", "#4f9a3c"];
+    const wolkeF = n8 ? ["#3b4668", "#262f4d"] : nieder === "gewitter" ? ["#8a8fa0", "#4e5466"]
+      : trueb ? ["#e6e9ee", "#a9b1bd"] : ["#ffffff", "#dfe7f1"];
+
+    // Sonnenbogen: Tageszeit zwischen Auf- und Untergang, Höhe nach Jahreszeit (Mittagshöhe in Uerikon, 47,2° N)
+    const tagNr = Math.floor((now - new Date(now.getFullYear(), 0, 0)) / 864e5);
+    const dekl = 23.44 * Math.sin(2 * Math.PI * (284 + tagNr) / 365);
+    const mittag = 90 - 47.24 + dekl;                     // ca. 19° im Dezember, 66° im Juni
     const f = Math.min(Math.max((m - auf) / (unter - auf), 0), 1);
-    const sx = 12 + f * 136, sy = 40 - Math.sin(f * Math.PI) * 32;
-    if (nacht) { px(130, 8, 8, 8, "#e8e8c8"); px(133, 7, 7, 8, himmel[0]); }
-    else if (a !== "bedeckt" && a !== "nebel" && a !== "regen" && a !== "gewitter") {
-      px(sx - 4, sy - 4, 9, 9, "#ffd23f"); px(sx - 2, sy - 6, 5, 13, "#ffd23f"); px(sx - 6, sy - 2, 13, 5, "#ffd23f");
-      if (Math.floor(t / 400) % 2) { px(sx - 9, sy, 2, 1, "#ffe98a"); px(sx + 8, sy, 2, 1, "#ffe98a");
-        px(sx, sy - 10, 1, 2, "#ffe98a"); px(sx, sy + 9, 1, 2, "#ffe98a"); }
-    } else px(sx - 4, sy - 4, 9, 9, "#d8d0a0");      // Sonne hinter Wolken
-    // Berge und See (Zürichsee)
-    g.fillStyle = nacht ? "#1d2a3a" : "#5d7a8c";
-    g.beginPath(); g.moveTo(0, 60); [[18, 44], [34, 52], [56, 38], [74, 50], [98, 41], [120, 53], [142, 43], [160, 50], [160, 60]]
-      .forEach(([x, y]) => g.lineTo(x, y)); g.fill();
-    px(54, 39, 4, 2, "#f4f4f4"); px(96, 42, 4, 2, "#f4f4f4"); px(140, 44, 4, 2, "#f4f4f4");
-    px(0, 60, W, 10, nacht ? "#0f2440" : "#2f6fa8");
-    for (let i = 0; i < 9; i++) px(((i * 23 + t / 120) % (W + 10)) - 5, 62 + (i % 3) * 3, 5, 1, nacht ? "#2b4a70" : "#7fb3e0");
-    px(0, 70, W, 20, nacht ? "#1d3b1d" : "#3f8f3a");
-    for (let x = 0; x < W; x += 6) px(x, 70, 3, 1, nacht ? "#2c552c" : "#5fb556");
-    // Haus
-    const hx = 52, hy = 50;
-    px(hx, hy, 56, 30, nacht ? "#8a7d66" : "#e9dcc0");           // Wand
-    for (let x = hx; x < hx + 56; x += 8) px(x, hy, 1, 30, nacht ? "#7a6e58" : "#d8c9a8");
-    g.fillStyle = nacht ? "#5a2a22" : "#a8452f";                  // Dach
-    g.beginPath(); g.moveTo(hx - 6, hy + 1); g.lineTo(hx + 28, hy - 22); g.lineTo(hx + 62, hy + 1); g.fill();
-    px(hx + 44, hy - 18, 6, 10, nacht ? "#4a2a22" : "#7a3a2a");    // Kamin
-    // Solarmodule auf der Dachfläche, Glanz je nach Leistung
-    for (let r = 0; r < 3; r++) for (let c = 0; c < 6; c++) {
-      const x = hx + 2 + c * 7 + r * 3, y = hy - 13 + r * 5;
-      px(x, y, 6, 4, "#1b2a6b");
-      const glanz = rel > 0.02 && ((Math.floor(t / 180) + c * 3 + r * 5) % 11) < 1 + rel * 6;
-      px(x, y, 6, 1, glanz ? "#bfe0ff" : "#3a55b5");
+    // Mittag im Winter knapp über dem Dach, im Sommer hoch oben: Jahreszeit bleibt sichtbar, Sonne verschwindet nicht hinter dem Haus
+    const sx = 40 + f * 560, sy = 200 - Math.sin(f * Math.PI) * Math.min(180, 80 + mittag * 2.4);
+
+    let s = `<svg viewBox="0 0 640 300" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+<defs>
+ <linearGradient id="ldH" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${himmel[0]}"/><stop offset="1" stop-color="${himmel[1]}"/></linearGradient>
+ <radialGradient id="ldS"><stop offset="0" stop-color="#fff6c8"/><stop offset=".25" stop-color="#ffd54a" stop-opacity=".9"/><stop offset="1" stop-color="#ffb300" stop-opacity="0"/></radialGradient>
+ <linearGradient id="ldW" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${wolkeF[0]}"/><stop offset="1" stop-color="${wolkeF[1]}"/></linearGradient>
+ <linearGradient id="ldSee" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${see[0]}"/><stop offset="1" stop-color="${see[1]}"/></linearGradient>
+ <linearGradient id="ldR" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${rasen[0]}"/><stop offset="1" stop-color="${rasen[1]}"/></linearGradient>
+ <linearGradient id="ldPV" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${n8 ? "#1a2848" : "#2b4c8c"}"/><stop offset="1" stop-color="${n8 ? "#0b1428" : "#14254a"}"/></linearGradient>
+ <linearGradient id="ldGlas" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${n8 ? "#2a3a5c" : "#bcd7f0"}"/><stop offset="1" stop-color="${n8 ? "#121c33" : "#4d6c8f"}"/></linearGradient>
+ <linearGradient id="ldGlanz" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+ <clipPath id="ldDach"><polygon points="266,150 444,150 424,108 286,108"/></clipPath>
+ <filter id="ldWeich"><feGaussianBlur stdDeviation="1.2"/></filter>
+</defs>
+<rect width="640" height="300" fill="url(#ldH)"/>`;
+
+    // Sterne und Mond / Sonne
+    if (n8) {
+      if (wolken < 70) for (let i = 0; i < 40; i++)
+        s += `<circle class="ld-stern" style="animation-delay:${(i * 0.37) % 4}s" cx="${(i * 97) % 640}" cy="${(i * 41) % 150}" r="${i % 5 ? 0.8 : 1.3}" fill="#fff"/>`;
+      // Mond mit der echten Mondphase (Alter seit Neumond 6.1.2000, synodischer Monat 29,53 Tage)
+      const ph = (((now / 864e5 - 10962.76) / 29.530589) % 1 + 1) % 1, k = Math.cos(2 * Math.PI * ph), mr = 15;
+      const rx = Math.abs(k) * mr, rechts = ph < 0.5;
+      if (wolken < 90) s += `<circle cx="520" cy="60" r="${mr}" fill="#f3f0dc" opacity=".12"/>
+<path d="M520 ${60 - mr} A${mr} ${mr} 0 0 ${rechts ? 1 : 0} 520 ${60 + mr} A${rx} ${mr} 0 0 ${rechts ? (k > 0 ? 0 : 1) : (k > 0 ? 1 : 0)} 520 ${60 - mr}Z" fill="#f3f0dc"/>`;
+    } else {
+      const deck = wolken > 85 ? 0.25 : wolken > 60 ? 0.55 : 1;
+      s += `<circle cx="${sx}" cy="${sy}" r="70" fill="url(#ldS)" opacity="${deck}"/>
+<circle cx="${sx}" cy="${sy}" r="17" fill="${wolken > 85 ? "#f3ecd0" : "#ffe27a"}" opacity="${wolken > 85 ? 0.55 : 1}"/>`;
     }
-    px(hx + 8, hy + 8, 9, 8, "#4a6fa0"); px(hx + 12, hy + 8, 1, 8, "#e9dcc0");   // Fenster
-    px(hx + 39, hy + 8, 9, 8, "#4a6fa0"); px(hx + 43, hy + 8, 1, 8, "#e9dcc0");
-    px(hx + 24, hy + 14, 9, 16, "#6b3f22"); px(hx + 30, hy + 22, 1, 1, "#ffd23f");  // Tür
-    // Sonnenstrahlen auf das Dach, je mehr Leistung, desto mehr
-    if (!nacht && rel > 0.01) {
-      const n = Math.round(2 + rel * 10);
-      for (let i = 0; i < n; i++) {
-        const p = ((t / 900 + i / n) % 1), zx = hx + 8 + (i * 37) % 40, zy = hy - 12 + (i % 3) * 4;
-        const bx = sx + (zx - sx) * p, by = sy + (zy - sy) * p;
-        px(bx, by, 2, 2, "#fff27a");
-      }
+    // Berge (Glarner Alpen) und Hügel am anderen Ufer
+    s += `<path d="M0 190 L60 150 L95 168 L150 118 L190 150 L240 128 L300 165 L360 122 L410 146 L470 112 L530 152 L590 130 L640 160 L640 200 L0 200Z" fill="${berg}"/>
+<path d="M150 118 L138 130 L150 127 L162 131Z M360 122 L349 133 L362 130 L372 134Z M470 112 L457 125 L471 121 L484 127Z" fill="${n8 ? "#59627c" : "#f4f7fb"}"/>
+<path d="M0 205 Q80 180 170 196 T340 190 T520 194 T640 188 L640 212 L0 212Z" fill="${hang}"/>
+<rect y="208" width="640" height="40" fill="url(#ldSee)"/>`;
+    for (let i = 0; i < 10; i++)
+      s += `<rect class="ld-welle" style="animation-delay:${i * 0.6}s" x="${(i * 71) % 620}" y="${214 + (i % 4) * 7}" width="${18 + (i % 3) * 10}" height="1.5" rx="1" fill="#fff" opacity=".35"/>`;
+    s += `<path d="M0 240 Q160 228 320 236 T640 232 L640 300 L0 300Z" fill="url(#ldR)"/>`;
+
+    // Bäume
+    const baum = (x, y, r) => `<rect x="${x - 3}" y="${y}" width="6" height="${r * 1.2}" fill="${n8 ? "#2a1e14" : "#6b4a2e"}"/>
+<circle cx="${x}" cy="${y - r * 0.2}" r="${r}" fill="${n8 ? "#16301f" : "#3f8a45"}"/><circle cx="${x - r * 0.45}" cy="${y + r * 0.15}" r="${r * 0.7}" fill="${n8 ? "#14291b" : "#357a3b"}"/>`;
+    s += baum(508, 200, 26) + baum(186, 214, 17);
+
+    // Modernes Haus: heller Kubus, Holzanbau, Walmdach mit Solarmodulen
+    s += `<ellipse cx="350" cy="238" rx="150" ry="6" fill="#000" opacity=".18"/>
+<rect x="268" y="150" width="174" height="86" fill="${n8 ? "#9aa0ab" : "#f3f2ee"}"/>
+<rect x="268" y="150" width="174" height="6" fill="#000" opacity=".12"/>
+<rect x="226" y="176" width="58" height="60" fill="${n8 ? "#5a4330" : "#b07a46"}"/>`;
+    for (let x = 232; x < 284; x += 6) s += `<rect x="${x}" y="176" width="1" height="60" fill="#000" opacity=".18"/>`;
+    s += `<rect x="222" y="172" width="66" height="5" fill="${n8 ? "#3a3f4a" : "#3c4250"}"/>
+<rect x="246" y="200" width="18" height="36" fill="${n8 ? "#22252c" : "#2f3440"}"/><rect x="259" y="217" width="2" height="5" fill="#d9b25b"/>
+<rect x="298" y="170" width="78" height="54" fill="url(#ldGlas)"/><rect x="336" y="170" width="2" height="54" fill="#2f3440"/>
+<rect x="296" y="168" width="82" height="58" fill="none" stroke="#2f3440" stroke-width="3"/>
+<rect x="392" y="170" width="34" height="28" fill="url(#ldGlas)" stroke="#2f3440" stroke-width="3"/>
+<polygon points="258,152 452,152 428,104 282,104" fill="${n8 ? "#2b2f38" : "#454b57"}"/>
+<g clip-path="url(#ldDach)"><polygon points="266,150 444,150 424,108 286,108" fill="url(#ldPV)"/>`;
+    for (let k = 1; k < 8; k++) {        // Modulraster (perspektivisch)
+      const xb = 266 + k * (178 / 8), xt = 286 + k * (138 / 8);
+      s += `<line x1="${xb}" y1="150" x2="${xt}" y2="108" stroke="#0d1830" stroke-width="1.3"/>`;
     }
-    // Wetter
-    const wc = a === "gewitter" ? "#55556a" : nacht ? "#3a4060" : "#eef2f8";
-    if (a === "teils") { wolke(20 + (t / 200) % 30, 12, "#ffffff"); wolke(100 - (t / 260) % 30, 20, "#f0f4fa"); }
-    if (["bedeckt", "regen", "schnee", "gewitter", "nebel"].includes(a)) for (let i = 0; i < 5; i++)
-      wolke(((i * 40 + t / 150) % (W + 40)) - 30, 4 + (i % 2) * 8, i % 2 ? wc : (nacht ? "#2f3555" : "#dde3ec"));
-    if (a === "regen" || a === "gewitter") for (let i = 0; i < 40; i++)
-      px((i * 37 + t / 20) % W, (i * 53 + t / 6) % 70 + 10, 1, 3, "#9cc4ff");
-    if (a === "schnee") for (let i = 0; i < 40; i++)
-      px((i * 37 + Math.sin(t / 600 + i) * 4 + 300) % W, (i * 53 + t / 30) % 70 + 10, 2, 2, "#ffffff");
-    if (a === "gewitter" && Math.floor(t / 300) % 17 === 0) { px(120, 16, 2, 10, "#fff6a0"); px(117, 25, 4, 2, "#fff6a0"); px(117, 26, 2, 12, "#fff6a0"); }
-    if (a === "nebel") for (let y = 40; y < 75; y += 6) px(0, y, W, 3, "rgba(230,230,235,0.55)");
+    for (let k = 1; k < 3; k++) s += `<line x1="0" y1="${108 + k * 14}" x2="640" y2="${108 + k * 14}" stroke="#0d1830" stroke-width="1.3"/>`;
+    if (!n8) s += `<rect class="ld-glanz" x="200" y="100" width="60" height="60" fill="url(#ldGlanz)" opacity="${(0.15 + rel * 0.85).toFixed(2)}" style="animation-duration:${(9 - rel * 5).toFixed(1)}s"/>`;
+    s += `</g><polygon points="258,152 452,152 450,148 260,148" fill="#000" opacity=".25"/>`;
+
+    // Wolken: Anzahl nach Bewölkung, vor der Sonne, ziehen mit dem Wind
+    const n = Math.round(wolken / 100 * 9);
+    const tempo = Math.max(6, 40 - (w.wind_kmh || 10));
+    for (let i = 0; i < n; i++) {
+      const x = 30 + ((i * 151 + 60) % 600), y = 28 + ((i * 47) % (trueb ? 70 : 100)), k = 0.7 + ((i * 7) % 6) / 10;
+      s += `<g class="ld-wolke" style="animation-duration:${tempo + (i % 4) * 4}s;animation-delay:-${i * 3}s"><g transform="translate(${x} ${y}) scale(${k})" fill="url(#ldW)" filter="url(#ldWeich)">
+<ellipse cx="0" cy="8" rx="52" ry="16"/><circle cx="-22" cy="0" r="18"/><circle cx="6" cy="-10" r="25"/><circle cx="32" cy="2" r="16"/></g></g>`;
+    }
+    if (trueb && n >= 7) s += `<rect width="640" height="70" fill="${wolkeF[1]}" opacity=".45" filter="url(#ldWeich)"/>`;
+    // Niederschlag
+    if (nieder === "regen" || nieder === "gewitter") for (let i = 0; i < 80; i++)
+      s += `<line class="ld-regen" style="animation-delay:-${((i * 0.137) % 1).toFixed(2)}s" x1="${(i * 53) % 650}" y1="${40 + (i * 29) % 40}" x2="${(i * 53) % 650 - 3}" y2="${52 + (i * 29) % 40}" stroke="#cfe0f5" stroke-width="1.2" opacity=".7"/>`;
+    if (nieder === "schnee") for (let i = 0; i < 70; i++)
+      s += `<circle class="ld-schnee" style="animation-delay:-${((i * 0.29) % 6).toFixed(2)}s" cx="${(i * 53) % 640}" cy="${40 + (i * 29) % 40}" r="${1.5 + (i % 3) * 0.6}" fill="#fff"/>`;
+    if (nieder === "nebel") for (let i = 0; i < 4; i++)
+      s += `<rect class="ld-nebel" style="animation-delay:-${i * 4}s" x="-60" y="${120 + i * 35}" width="760" height="28" rx="14" fill="#e8ebef" opacity=".5" filter="url(#ldWeich)"/>`;
+    if (nieder === "gewitter") s += `<rect class="ld-blitz" width="640" height="300" fill="#fff"/>`;
+    return s + "</svg>";
   }
-  function loop(t) { zeichnen(t - t0); requestAnimationFrame(loop); }
 
   // ---------- Preisgrafik: Day-Ahead je Viertelstunde, Solarertrag je Stunde ----------
-  const pg = $("ld-preis"), pc = pg.getContext("2d");
   function preisGrafik() {
-    const PW = 192, PH = 60; pg.width = PW; pg.height = PH;
-    pc.fillStyle = "#101828"; pc.fillRect(0, 0, PW, PH);
+    const cv = $("ld-preis"), r = window.devicePixelRatio || 1;
+    const PW = cv.clientWidth || 600, PH = cv.clientHeight || 140;
+    cv.width = PW * r; cv.height = PH * r;
+    const c = cv.getContext("2d"); c.scale(r, r); c.clearRect(0, 0, PW, PH);
     if (!D) return;
     const pr = D.boerse.preise_heute || [];
+    if (!pr.length) return;
+    const top = 14, unten = PH - 4, hoch = unten - top;
     const mx = Math.max(5, ...pr.map(p => p.rp)), mn = Math.min(0, ...pr.map(p => p.rp));
-    const y0 = PH - 4 - (-mn / (mx - mn)) * (PH - 8);
-    const sk = (PH - 8) / (mx - mn);
-    const lo = Math.min(...pr.map(p => p.rp)), sp = (mx - lo) || 1;
+    const y = (v) => unten - (v - mn) / (mx - mn) * hoch;
+    const lo = Math.min(...pr.map(p => p.rp)), sp = (mx - lo) || 1, bw = PW / 96;
+    // Hilfslinien mit Preis
+    c.font = "11px system-ui, sans-serif"; c.textBaseline = "bottom";
+    [mx, (mx + Math.max(mn, 0)) / 2].forEach(v => {
+      c.fillStyle = "rgba(255,255,255,0.08)"; c.fillRect(0, Math.round(y(v)), PW, 1);
+      c.fillStyle = "rgba(255,255,255,0.5)"; c.fillText(`${zahl(v, 0)} ${T.rp}`, 2, Math.round(y(v)) - 1);
+    });
     pr.forEach((p) => {
-      const i = +p.zeit.slice(0, 2) * 4 + +p.zeit.slice(3, 5) / 15;
-      const h = Math.max(1, Math.round(Math.abs(p.rp) * sk)), q = (p.rp - lo) / sp;   // Drittel der Tagesspanne
-      pc.fillStyle = p.rp < 0 ? "#40e0ff" : q < 1 / 3 ? "#2fa83c" : q < 2 / 3 ? "#c9a227" : "#c0473b";
-      pc.fillRect(i * 2, p.rp < 0 ? y0 : y0 - h, 1, h);
+      const i = +p.zeit.slice(0, 2) * 4 + +p.zeit.slice(3, 5) / 15, q = (p.rp - lo) / sp;
+      c.fillStyle = p.rp < 0 ? "#40c8ff" : q < 1 / 3 ? "rgba(1,195,1,0.75)" : q < 2 / 3 ? "rgba(255,193,7,0.75)" : "rgba(255,90,78,0.75)";
+      const y0 = y(0), y1 = y(p.rp);
+      c.fillRect(i * bw + 0.5, Math.min(y0, y1), Math.max(bw - 1, 1), Math.max(Math.abs(y0 - y1), 1));
     });
-    // Solarertrag je Stunde als Treppenlinie darüber: gemessen gelb, Prognose blassgelb
+    // Solarertrag als Fläche (gemessen) und gestrichelte Linie (Prognose)
     const kmax = Math.max(0.5, ...D.kurve.map(k => Math.max(k.ist_kwh || 0, k.prog_kwh || 0)));
-    D.kurve.forEach((k, h) => {
-      const v = k.ist_kwh != null ? k.ist_kwh : k.prog_kwh;
-      if (!v) return;
-      const y = PH - 4 - Math.round(v / kmax * (PH - 10));
-      pc.fillStyle = k.ist_kwh != null ? "#ffe14d" : "rgba(255,240,170,0.6)";
-      pc.fillRect(h * 8, y, 8, 2);
-      pc.fillStyle = k.ist_kwh != null ? "rgba(255,225,77,0.22)" : "rgba(255,240,170,0.08)";
-      pc.fillRect(h * 8, y + 2, 8, PH - 6 - y);
-    });
-    const now = new Date(), xi = (now.getHours() * 4 + Math.floor(now.getMinutes() / 15)) * 2;
-    pc.fillStyle = "#ffffff"; pc.fillRect(xi, 2, 1, PH - 6);
-    pc.fillStyle = "#8a94a8";
-    [0, 6, 12, 18].forEach(h => pc.fillRect(h * 8, PH - 4, 1, 3));
+    const ky = (v) => unten - v / kmax * (hoch - 6);
+    const pts = (feld) => D.kurve.map((k, h) => [(h + 0.5) * PW / 24, k[feld]]).filter(p => p[1] != null);
+    const ist = pts("ist_kwh");
+    if (ist.length) {
+      const g = c.createLinearGradient(0, top, 0, unten);
+      g.addColorStop(0, "rgba(255,214,74,0.55)"); g.addColorStop(1, "rgba(255,214,74,0.05)");
+      c.beginPath(); c.moveTo(ist[0][0], unten); ist.forEach(([x, v]) => c.lineTo(x, ky(v)));
+      c.lineTo(ist[ist.length - 1][0], unten); c.closePath(); c.fillStyle = g; c.fill();
+      c.beginPath(); ist.forEach(([x, v], i) => i ? c.lineTo(x, ky(v)) : c.moveTo(x, ky(v)));
+      c.strokeStyle = "#ffd64a"; c.lineWidth = 2.5; c.lineJoin = "round"; c.stroke();
+    }
+    const letzt = ist.length ? ist[ist.length - 1][0] : -1;
+    const prog = pts("prog_kwh").filter(([x]) => x >= letzt);
+    if (prog.length > 1) {
+      c.beginPath(); prog.forEach(([x, v], i) => i ? c.lineTo(x, ky(v)) : c.moveTo(x, ky(v)));
+      c.setLineDash([4, 4]); c.strokeStyle = "rgba(255,214,74,0.7)"; c.lineWidth = 2; c.stroke(); c.setLineDash([]);
+    }
+    const now = new Date(), xn = (now.getHours() * 60 + now.getMinutes()) / 1440 * PW;
+    c.fillStyle = "#fff"; c.fillRect(Math.round(xn), top - 6, 1.5, hoch + 6);
   }
 
   function anzeigen() {
     const v = D.wenn_alles_eingespeist, w = D.wetter || {}, b = D.boerse;
+    $("ld-szene").innerHTML = szene();
     $("ld-pv").textContent = D.pv_w == null ? T.aus : (D.pv_w >= 1000 ? zahl(D.pv_w / 1000, 2) + " kW" : D.pv_w + " W");
-    $("ld-pv-sub").textContent = !w.tag && !D.pv_w ? T.nacht : `${zahl(D.pv_heute_kwh, 1)} kWh ${EN ? "today" : "heute"} · ${zahl(D.kwp, 1)} kWp`;
+    $("ld-pv-sub").textContent = !w.tag && !D.pv_w ? T.nacht : `${zahl(D.pv_heute_kwh, 1)} kWh ${T.heute} · ${zahl(D.kwp, 1)} kWp`;
     $("ld-wetter").textContent = w.temp_c == null ? "–" : `${zahl(w.temp_c, 0)} °C`;
     $("ld-wetter-sub").textContent = [T.wetter[w.code] || "", w.min_c != null ? `${zahl(w.min_c, 0)}–${zahl(w.max_c, 0)} °C` : "",
-      w.wind_kmh != null ? `${T.wind} ${zahl(w.wind_kmh, 0)} km/h` : ""].filter(Boolean).join(" · ");
-    $("ld-boerse").textContent = b.rp_kwh == null ? "–" : `${zahl(b.rp_kwh, 1)} ${EN ? "ct" : "Rp."}`;
-    $("ld-boerse-sub").textContent = b.min_rp == null ? "" : `${EN ? "today" : "heute"} ${zahl(b.min_rp, 1)} – ${zahl(b.max_rp, 1)} ${EN ? "ct/kWh" : "Rp./kWh"}`;
+      w.wolken_pct != null ? `${T.wolken} ${w.wolken_pct} %` : "", w.wind_kmh != null ? `${T.wind} ${zahl(w.wind_kmh, 0)} km/h` : ""]
+      .filter(Boolean).join(" · ");
+    $("ld-boerse").textContent = b.rp_kwh == null ? "–" : `${zahl(b.rp_kwh, 1)} ${T.rpkwh}`;
+    $("ld-boerse-sub").textContent = b.min_rp == null ? "" : `${T.heute} ${zahl(b.min_rp, 1)} – ${zahl(b.max_rp, 1)} ${T.rp}`;
     $("ld-heute").textContent = chf(v.bisher_chf);
     $("ld-heute-sub").textContent = v.bisher_rp_kwh != null ? T.kwhrp(zahl(v.bisher_kwh, 1), zahl(v.bisher_rp_kwh, 1)) : "–";
     $("ld-erwartet").textContent = "≈ " + chf(v.erwartet_chf);
@@ -160,8 +213,8 @@
     $("ld-gestern").textContent = v.gestern ? chf(v.gestern.chf) : "–";
     $("ld-gestern-sub").textContent = v.gestern ? `${zahl(v.gestern.kwh, 1)} kWh` : "";
     const s = v.schnitt_30;
-    $("ld-schnitt").textContent = s ? chf(s.chf_tag) + T.proTag : "–";
-    $("ld-schnitt-sub").textContent = s ? T.kwhrp(zahl(s.kwh_tag, 1), zahl(s.rp_kwh, 1)) : "";
+    $("ld-schnitt").textContent = s ? chf(s.chf_tag) : "–";
+    $("ld-schnitt-sub").textContent = s ? `${T.proTag} · ${T.kwhrp(zahl(s.kwh_tag, 1), zahl(s.rp_kwh, 1))}` : "";
     $("ld-stand").textContent = `${T.stand} ${D.zeit.slice(11, 16)}`;
     $("ld-fehler").hidden = true;
     preisGrafik();
@@ -180,5 +233,5 @@
   laden();
   setInterval(() => { if (!document.hidden) laden(); }, 60000);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) laden(); });
-  requestAnimationFrame(loop);
+  let rz; window.addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(preisGrafik, 150); });
 })();
