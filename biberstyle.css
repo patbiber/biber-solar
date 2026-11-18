@@ -239,6 +239,7 @@ section{
 /* =========================================
    Kontakt: CTA Buttons
    ========================================= */
+#contact{ display: flow-root; }   /* Box wächst mit dem schwebenden Foto mit (sonst ragt es unten heraus) */
 #contact h2{ margin-bottom: 14px; }
 
 /* Kopf.png im Kontakt: gross und rechts */
