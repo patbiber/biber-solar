@@ -88,23 +88,42 @@
       if (wolken < 90) s += `<circle cx="520" cy="60" r="${mr}" fill="#f3f0dc" opacity=".12"/>
 <path d="M520 ${60 - mr} A${mr} ${mr} 0 0 ${rechts ? 1 : 0} 520 ${60 + mr} A${rx} ${mr} 0 0 ${rechts ? (k > 0 ? 0 : 1) : (k > 0 ? 1 : 0)} 520 ${60 - mr}Z" fill="#f3f0dc"/>`;
     } else {
-      const deck = wolken > 85 ? 0.25 : wolken > 60 ? 0.55 : 1;
-      s += `<circle cx="${sx}" cy="${sy}" r="70" fill="url(#ldS)" opacity="${deck}"/>
-<circle cx="${sx}" cy="${sy}" r="17" fill="${wolken > 85 ? "#f3ecd0" : "#ffe27a"}" opacity="${wolken > 85 ? 0.55 : 1}"/>`;
+      // geschlossene Wolkendecke oder Niederschlag: keine Sonnenscheibe, nur ein heller Schimmer
+      const zu = wolken > 90 || nieder, deck = zu ? 0.15 : wolken > 70 ? 0.35 : wolken > 40 ? 0.65 : 1;
+      s += `<circle cx="${sx}" cy="${sy}" r="70" fill="url(#ldS)" opacity="${deck}"/>`;
+      if (!zu) s += `<circle cx="${sx}" cy="${sy}" r="17" fill="${wolken > 70 ? "#f3ecd0" : "#ffe27a"}" opacity="${wolken > 70 ? 0.6 : 1}"/>`;
     }
     // Berge (Glarner Alpen) und Hügel am anderen Ufer
     s += `<path d="M0 190 L60 150 L95 168 L150 118 L190 150 L240 128 L300 165 L360 122 L410 146 L470 112 L530 152 L590 130 L640 160 L640 200 L0 200Z" fill="${berg}"/>
 <path d="M150 118 L138 130 L150 127 L162 131Z M360 122 L349 133 L362 130 L372 134Z M470 112 L457 125 L471 121 L484 127Z" fill="${n8 ? "#59627c" : "#f4f7fb"}"/>
-<path d="M0 205 Q80 180 170 196 T340 190 T520 194 T640 188 L640 212 L0 212Z" fill="${hang}"/>
-<rect y="208" width="640" height="40" fill="url(#ldSee)"/>`;
-    for (let i = 0; i < 10; i++)
-      s += `<rect class="ld-welle" style="animation-delay:${i * 0.6}s" x="${(i * 71) % 620}" y="${214 + (i % 4) * 7}" width="${18 + (i % 3) * 10}" height="1.5" rx="1" fill="#fff" opacity=".35"/>`;
-    s += `<path d="M0 240 Q160 228 320 236 T640 232 L640 300 L0 300Z" fill="url(#ldR)"/>`;
+<path d="M0 204 Q80 186 170 198 T340 193 T520 196 T640 191 L640 208 L0 208Z" fill="${hang}"/>`;
+    // Dörfer am anderen Ufer (Richtung Richterswil/Wädenswil)
+    for (let i = 0; i < 16; i++) {
+      const x = 20 + (i * 83) % 600, yy = 199 + (i % 3);
+      s += `<rect x="${x}" y="${yy}" width="${3 + (i % 3)}" height="3" fill="${n8 ? (i % 3 ? "#f4d27a" : "#3a4258") : (i % 2 ? "#eef0f2" : "#c9cfd6")}" opacity="${n8 ? 0.8 : 0.9}"/>`;
+    }
+    // See: hell am Horizont, dunkler zum Ufer, Wellen, Glitzern unter der Sonne, Segelboot
+    s += `<rect y="206" width="640" height="48" fill="url(#ldSee)"/><rect y="206" width="640" height="1" fill="#fff" opacity=".25"/>`;
+    for (let i = 0; i < 12; i++)
+      s += `<rect class="ld-welle" style="animation-delay:${i * 0.5}s" x="${(i * 71) % 620}" y="${211 + (i % 5) * 6}" width="${14 + (i % 3) * 9}" height="1.2" rx="1" fill="#fff" opacity=".3"/>`;
+    if (!n8 && !nieder && wolken < 75) for (let i = 0; i < 8; i++)
+      s += `<rect class="ld-glitzer" style="animation-delay:${(i * 0.23).toFixed(2)}s" x="${sx - (4 + i * 2.2)}" y="${209 + i * 4}" width="${8 + i * 4.4}" height="1.6" rx="1" fill="#fff6c8"/>`;
+    if (!n8 && !nieder) s += `<g class="ld-boot" style="animation-duration:${Math.max(40, 120 - (w.wind_kmh || 10) * 2)}s"><g transform="translate(70 226)">
+<path d="M-11 0 L11 0 L8 4 L-8 4Z" fill="#f4f4f4"/><rect x="-0.6" y="-19" width="1.2" height="19" fill="#555"/>
+<path d="M1 -18 L1 -1 L12 -1Z" fill="#fff"/><path d="M-1 -15 L-1 -1 L-9 -1Z" fill="#e8eef5"/></g></g>`;
+    // Ufer und Wiese: flach unter dem Haus, Weg zur Tür
+    s += `<path d="M0 254 C90 242 180 237 250 236 L450 236 C530 236 590 240 640 247 L640 300 L0 300Z" fill="url(#ldR)"/>
+<path d="M0 254 C90 242 180 237 250 236 L450 236 C530 236 590 240 640 247" fill="none" stroke="${n8 ? "#2d3a33" : nieder === "schnee" ? "#c9d3de" : "#d8cfa6"}" stroke-width="2.5" opacity=".7"/>
+<polygon points="246,236 264,236 300,300 214,300" fill="${n8 ? "#3a3d44" : nieder === "schnee" ? "#e6eaef" : "#d9d5cb"}"/>`;
 
-    // Bäume
-    const baum = (x, y, r) => `<rect x="${x - 3}" y="${y}" width="6" height="${r * 1.2}" fill="${n8 ? "#2a1e14" : "#6b4a2e"}"/>
-<circle cx="${x}" cy="${y - r * 0.2}" r="${r}" fill="${n8 ? "#16301f" : "#3f8a45"}"/><circle cx="${x - r * 0.45}" cy="${y + r * 0.15}" r="${r * 0.7}" fill="${n8 ? "#14291b" : "#357a3b"}"/>`;
-    s += baum(508, 200, 26) + baum(186, 214, 17);
+    // Bäume stehen auf der Wiese, vor dem Haus (werden nach dem Haus gezeichnet)
+    const baum = (x, boden, r) => `<ellipse cx="${x + r * 0.3}" cy="${boden}" rx="${r * 0.9}" ry="${r * 0.18}" fill="#000" opacity=".18"/>
+<rect x="${x - r * 0.12}" y="${boden - r * 1.25}" width="${r * 0.24}" height="${r * 1.25}" fill="${n8 ? "#2a1e14" : "#6b4a2e"}"/>
+<circle cx="${x}" cy="${boden - r * 1.6}" r="${r}" fill="${n8 ? "#16301f" : nieder === "schnee" ? "#5d8a63" : "#3f8a45"}"/>
+<circle cx="${x - r * 0.45}" cy="${boden - r * 1.25}" r="${r * 0.7}" fill="${n8 ? "#14291b" : "#357a3b"}"/>
+<circle cx="${x + r * 0.35}" cy="${boden - r * 1.95}" r="${r * 0.45}" fill="${n8 ? "#1b3a26" : "#4f9d52"}" opacity=".9"/>`;
+    const busch = (x, y, r) => `<ellipse cx="${x}" cy="${y}" rx="${r * 1.4}" ry="${r}" fill="${n8 ? "#15301d" : "#3c8442"}"/><ellipse cx="${x - r * 0.4}" cy="${y - r * 0.3}" rx="${r * 0.7}" ry="${r * 0.55}" fill="${n8 ? "#1b3a26" : "#4f9d52"}"/>`;
+    const baeume = baum(536, 270, 26) + baum(168, 268, 20) + baum(128, 262, 13) + busch(462, 238, 9) + busch(206, 240, 7);
 
     // Modernes Haus: heller Kubus, Holzanbau, Walmdach mit Solarmodulen
     s += `<ellipse cx="350" cy="238" rx="150" ry="6" fill="#000" opacity=".18"/>
@@ -126,6 +145,7 @@
     for (let k = 1; k < 3; k++) s += `<line x1="0" y1="${108 + k * 14}" x2="640" y2="${108 + k * 14}" stroke="#0d1830" stroke-width="1.3"/>`;
     if (!n8) s += `<rect class="ld-glanz" x="200" y="100" width="60" height="60" fill="url(#ldGlanz)" opacity="${(0.15 + rel * 0.85).toFixed(2)}" style="animation-duration:${(9 - rel * 5).toFixed(1)}s"/>`;
     s += `</g><polygon points="258,152 452,152 450,148 260,148" fill="#000" opacity=".25"/>`;
+    s += baeume;
 
     // Wolken: Anzahl nach Bewölkung, vor der Sonne, ziehen mit dem Wind
     const n = Math.round(wolken / 100 * 9);

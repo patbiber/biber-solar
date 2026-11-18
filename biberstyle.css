@@ -593,6 +593,9 @@ header nav{ flex: 1; }
 @keyframes ld-funkel{ from{ opacity:.3; } to{ opacity:1; } }
 .ld-welle{ animation:ld-welle 5s ease-in-out infinite alternate; }
 @keyframes ld-welle{ from{ transform:translateX(-6px); opacity:.15; } to{ transform:translateX(6px); opacity:.45; } }
+.ld-boot{ animation:ld-boot 80s ease-in-out infinite alternate; }
+@keyframes ld-boot{ from{ transform:translateX(0); } to{ transform:translateX(180px); } }
+.ld-glitzer{ animation:ld-funkel 1.6s ease-in-out infinite alternate; }
 .ld-glanz{ animation:ld-glanz 6s ease-in-out infinite; }
 @keyframes ld-glanz{ from{ transform:translateX(0) skewX(-25deg); } to{ transform:translateX(320px) skewX(-25deg); } }
 @media (prefers-reduced-motion: reduce){ #ld-szene *{ animation:none !important; } }
