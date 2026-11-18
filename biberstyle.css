@@ -605,3 +605,17 @@ header nav{ flex: 1; }
   .ld-legende{ font-size:.75rem; gap:3px 10px; } .ld-grafik{ padding:8px 6px 4px; }
   #ld-szene{ aspect-ratio:16/11; } .ld-werte strong{ font-size:1.1rem; }
 }
+
+/* #contact: Profile und Schlüssel als Knöpfe mit Symbol (LinkedIn, GitHub, PGP, SSH) */
+.profil-links{ display:flex; flex-wrap:wrap; gap:10px; margin:16px 0 14px; }
+.profil-links a{ display:inline-flex; align-items:center; gap:9px; padding:9px 15px 9px 12px; border-radius:999px;
+  background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.14); color:var(--text); font-weight:600;
+  text-decoration:none; transition:background .15s, border-color .15s, transform .15s; }
+.profil-links a:hover, .profil-links a:focus-visible{ background:rgba(255,255,255,.12); border-color:rgba(255,255,255,.3); transform:translateY(-1px); }
+.profil-links svg{ width:20px; height:20px; flex:none; }
+.profil-links a:first-child svg{ background:#fff; border-radius:3px; }
+.profil-links small{ font-weight:400; color:var(--muted2); margin-left:2px; }
+@media (max-width:620px){
+  .profil-links{ display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .profil-links a{ padding:9px 10px; } .profil-links small{ display:none; }
+}
