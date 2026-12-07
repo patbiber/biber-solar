@@ -124,11 +124,14 @@
     <h2>🎮 Unser Haus als Retro-Adventure</h2>
     <p>Ich wollte eigentlich nur wissen, was unsere Solaranlage gerade so treibt. Daraus wurde <a href="https://home.biber.solar" target="_blank" rel="noopener">homi</a>: ein Pixel-Häuschen, das live zeigt, was bei uns passiert – und eine extrem persönliche App, die Wunsch für Wunsch gewachsen ist. Fast alles darin ergibt nur in unserem Haus Sinn. Spannend, wie es so gekommen ist: Ein Pflichtenheft gab es nie. Mit KI als Entwicklungspartner wurde aus einer Idee oft am selben Abend eine Funktion.</p>
     <div class="handy-reihe">
-        <figure><img src="domus-retro-nacht.webp" alt="Pixel-Haus bei Nacht mit Solardach, Mond, Figur und beleuchteten Räumen" loading="lazy" width="756" height="621"><figcaption>Das Haus, live</figcaption></figure>
+        <figure><img id="domus-haus" src="domus-retro-nacht.webp" data-tage="domus-haus-1.webp domus-haus-2.webp domus-haus-3.webp domus-haus-4.webp" alt="Pixel-Haus mit Solardach und Figuren, so wie homi es gerade zeigt" loading="lazy" width="724" height="396"><figcaption>Das Haus, live</figcaption></figure>
         <figure><img src="domus-retro-boerse.webp" alt="Diagramm der Strombörse Day-Ahead Schweiz für heute und morgen, günstigste Stunden grün markiert" loading="lazy" width="756" height="781"><figcaption>Strombörse heute und morgen</figcaption></figure>
         <figure><img src="domus-retro-schalter.webp" alt="Zwei Kacheln mit AN/AUS-Knöpfen: Ladenglocke und Fernsehluege (Netflix + YouTube)" loading="lazy" width="756" height="332"><figcaption>Ladenglocke &amp; Fernsehluege</figcaption></figure>
         <figure><img src="domus-retro-server.webp" alt="Kacheln homi-Server mit Laufzeit und Auslastung sowie Gang-Monitor mit Knöpfen Haus, Logstalgia und Nur bei Bewegung" loading="lazy" width="756" height="443"><figcaption>Server &amp; Gang-Monitor</figcaption></figure>
     </div>
+    <script>/* Haus-Bild: jeden Tag ein anderes der vier Tagesbilder (biber-solar/haus-bild.sh im domus-Repo); fehlt eines, bleibt das Nachtbild */
+    (function () { var i = document.getElementById("domus-haus"); if (!i) return; var l = i.getAttribute("data-tage").split(" "), d = new Date(), alt = i.src;
+      var t = Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5); i.onerror = function () { i.onerror = null; i.src = alt; }; i.src = l[t % l.length]; })();</script>
     <p><b>Unter der Haube:</b> Ein kleiner Server unter der Treppe sammelt die Messwerte – Wechselrichter, Stromzähler, Börsenpreise, Wetter – und steuert die Geräte direkt im Haus, ohne Cloud. Fällt er aus, übernimmt automatisch ein Reserve-System; Backups laufen täglich verschlüsselt, überwacht wird rund um die Uhr. Was davon auch in anderen Häusern taugt, wird zu <a href="https://homi.solar" target="_blank" rel="noopener">homi.solar</a>. Mehr in der <a href="https://github.com/patbiber/domus/blob/main/docs/PROJEKT.md" target="_blank" rel="noopener">Projektdokumentation</a> auf GitHub.</p>
 </section>
 
