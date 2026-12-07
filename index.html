@@ -123,16 +123,23 @@
 <section id="Domus">
     <h2>🎮 Unser Haus als Retro-Adventure</h2>
     <p>Ich wollte eigentlich nur wissen, was unsere Solaranlage gerade so treibt. Daraus wurde <a href="https://home.biber.solar" target="_blank" rel="noopener">homi</a>: ein Pixel-Häuschen, das live zeigt, was bei uns passiert – und eine extrem persönliche App, die Wunsch für Wunsch gewachsen ist. Fast alles darin ergibt nur in unserem Haus Sinn. Spannend, wie es so gekommen ist: Ein Pflichtenheft gab es nie. Mit KI als Entwicklungspartner wurde aus einer Idee oft am selben Abend eine Funktion.</p>
-    <div class="handy-reihe">
-        <figure><img id="domus-haus" src="domus-retro-nacht.webp" data-heute="domus-haus.webp" alt="Pixel-Haus mit Solardach und Figuren, so wie homi es gerade zeigt" loading="lazy" width="724" height="396"><figcaption>Das Haus, live</figcaption></figure>
-        <figure><img src="domus-retro-boerse.webp" alt="Diagramm der Strombörse Day-Ahead Schweiz für heute und morgen, günstigste Stunden grün markiert" loading="lazy" width="756" height="781"><figcaption>Strombörse heute und morgen</figcaption></figure>
-        <figure><img src="domus-retro-schalter.webp" alt="Zwei Kacheln mit AN/AUS-Knöpfen: Ladenglocke und Fernsehluege (Netflix + YouTube)" loading="lazy" width="756" height="332"><figcaption>Ladenglocke &amp; Fernsehluege</figcaption></figure>
-        <figure><img src="domus-retro-server.webp" alt="Kacheln homi-Server mit Laufzeit und Auslastung sowie Gang-Monitor mit Knöpfen Haus, Logstalgia und Nur bei Bewegung" loading="lazy" width="756" height="443"><figcaption>Server &amp; Gang-Monitor</figcaption></figure>
+    <div class="handy-reihe" id="domus-haeuser">
+        <figure><img src="domus-retro-nacht.webp" alt="Pixel-Haus mit Solardach und Figuren, so wie homi es um diese Zeit gezeigt hat" loading="lazy" width="756" height="621"><figcaption>Das Haus, live</figcaption></figure>
     </div>
-    <script>/* Haus-Bild: jeden Tag ein frisches Bild (biber-solar/haus-bild.sh im domus-Repo, zufällige Tageszeit); fehlt es, bleibt das Nachtbild */
-    (function () { var i = document.getElementById("domus-haus"); if (!i) return; var d = new Date(), alt = i.src;
-      var tag = d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(); i.onerror = function () { i.onerror = null; i.src = alt; };
-      i.src = i.getAttribute("data-heute") + "?d=" + tag; })();</script>
+    <script>/* Haus-Bilder: die vier neuesten aus domus-haus.json (biber-solar/haus-bild.sh im domus-Repo, jeden Tag ein neues); ohne die Liste bleibt das Nachtbild */
+    (function () {
+      var reihe = document.getElementById("domus-haeuser"); if (!reihe || !window.fetch) return;
+      var tage = ["So","Mo","Di","Mi","Do","Fr","Sa"]; 
+      fetch("domus-haus.json?t=" + Date.now()).then(function (r) { return r.ok ? r.json() : []; }).then(function (liste) {
+        if (!liste || !liste.length) return;
+        var html = "";
+        liste.slice(0, 4).forEach(function (x) {
+          var z = x.zeit, d = new Date(+z.slice(0, 4), +z.slice(5, 7) - 1, +z.slice(8, 10));
+          html += '<figure><img src="' + x.bild + '" alt="Pixel-Haus mit Solardach und Figuren, so wie homi es um diese Zeit gezeigt hat" loading="lazy" width="724" height="396"><figcaption>' + tage[d.getDay()] + " " + d.getDate() + "." + (d.getMonth() + 1) + "., " + z.slice(11, 16) + '</figcaption></figure>';
+        });
+        reihe.innerHTML = html;
+      }).catch(function () {});
+    })();</script>
     <p><b>Unter der Haube:</b> Ein kleiner Server unter der Treppe sammelt die Messwerte – Wechselrichter, Stromzähler, Börsenpreise, Wetter – und steuert die Geräte direkt im Haus, ohne Cloud. Fällt er aus, übernimmt automatisch ein Reserve-System; Backups laufen täglich verschlüsselt, überwacht wird rund um die Uhr. Was davon auch in anderen Häusern taugt, wird zu <a href="https://homi.solar" target="_blank" rel="noopener">homi.solar</a>. Mehr in der <a href="https://github.com/patbiber/domus/blob/main/docs/PROJEKT.md" target="_blank" rel="noopener">Projektdokumentation</a> auf GitHub.</p>
 </section>
 

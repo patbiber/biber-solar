@@ -1,3 +1,4 @@
 .env
 node_modules/
-domus-haus.webp
+domus-haus-*.webp
+domus-haus.json
