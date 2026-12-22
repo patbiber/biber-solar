@@ -2,3 +2,5 @@
 node_modules/
 domus-haus-*.webp
 domus-haus.json
+# Solarcheck: Laufzeitdaten (3D-Gebäude, Strompreise) liegen im domus-Repo unter mypv/daten/, nicht hier
+mypv/daten/

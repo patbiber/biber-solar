@@ -19,6 +19,28 @@ The site is self-hosted (since 03.10.2026; no longer on OVH). The footer in `ind
 - There is **no backend** of its own. Single exception (Patrick 18.11.2026): `#LiveDach` reads `/api/sonne`, which the proxy routes to homi on the same server (`energie/homi/oeffentlich.py` in the domus repo). It returns only solar output, weather, the day-ahead price and the «if I fed in everything» earnings – **never consumption, grid import/export or self-consumption** (privacy: it would show when someone is home). Otherwise the site is pure static files — no `server.js`, no Node process, no `/api/*` routes. A chatbot (`/api/chat`, OpenAI-backed) and a pv-magazine.de news feed (`/api/pv-news`) existed at points but were removed as unneeded — don't reintroduce a backend without a concrete reason; if one's ever needed again, `git log` has the removed `server.js`/`ecosystem.config.js` for reference.
 - Large binary assets (images, the `.MOV` video) live at repo root alongside code — this is intentional for this project's simple structure, not an oversight.
 
+## Solarcheck `mypv/` (mypv.biber.solar, since 22.12.2026)
+
+- Patrick 22.12.2026: the Solarcheck is handled exactly like biber.solar – same repo, same test/release flow. The folder
+  `mypv/` is served as its own site: live **mypv.biber.solar** (container `mypv`, from `biber-solar/site/mypv` = branch
+  `freigegeben`) and preview **test.mypv.biber.solar** (container `mypv-test`, from this working copy). biber.solar
+  itself redirects `/mypv/` to mypv.biber.solar, so the folder is never visible under biber.solar.
+- **Release releases both:** `freigegeben` is one branch for the whole repo. Before `git branch -f freigegeben main`,
+  check `git log freigegeben..main` – everything listed goes live (biber.solar *and* mypv) and must have Patrick's «ok».
+- Single page app `mypv/index.html` (inline CSS/JS, no build), Leaflet self-hosted in `mypv/vendor/` (`?v=`),
+  `manifest.webmanifest` + icons (home-screen app). Runtime data is NOT in this repo: `/daten/3d/` (swissBUILDINGS3D,
+  prepared by `mypv/sb3d/aufbereiten.py` in domus, 60 km around Bubikon) and `/daten/strompreise.json`, `/daten/rmp.json`
+  (weekly, `mypv/strompreise.py`) come from `domus/mypv/daten/` (mounted into both containers, nginx alias).
+- Backend lives in the domus repo (`mypv/api/server.py`, container `mypv-api`, proxy `proxy/conf.d/mypv.biber.solar.conf`):
+  `/api/beratung/*` (consultations, homi-login, **live only** – the preview has no consultation storage, it saves in
+  the browser only), `/api/dsm` (swissSURFACE3D elevation, public, also on the preview), `/eingang/` (drone photo WebDAV,
+  live only). Nginx config of the containers: `mypv/nginx.conf` in domus. Documentation of features: domus `README.md`
+  (section Solarcheck) – keep it updated together with changes here.
+- Exceptions to the rules below: **German only** (no English page yet), **no Umami** (the page has a login/consultation
+  mode; domus rule: no web statistics on pages with login), not in `sitemap.xml` (own domain), privacy policy is
+  `https://homi.solar/datenschutz.html` section 6b (domus `energy/www/datenschutz.html` + `en/privacy.html`) – add new
+  data processing there before it goes live.
+
 ## Architecture notes
 
 - **Navigation/scroll behavior** (`navigator.js`): handles the hamburger menu toggle, computes header height into a `--header-h` CSS custom property (used for scroll offset), and implements manual smooth-scroll-with-offset for in-page anchor links, including correcting the scroll position on initial load when a URL hash is present. Any change to header height/markup should be checked against this offset logic.
