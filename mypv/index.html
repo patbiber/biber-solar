@@ -158,6 +158,7 @@
   .modell-fuss{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:12px 18px}
   .modell-fuss p{margin:0;font-size:14px;color:var(--muted)}
   .modell-knoepfe{display:flex;gap:8px;flex:none}
+  @media (max-width:700px){.modell-fuss{flex-direction:column;align-items:stretch}.modell-knoepfe{flex-wrap:wrap}}
   .beleg{padding:4px 18px 16px;border-top:1px solid var(--line, #e3e8ef)}
   .beleg-zeile{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding-top:12px}
   .beleg-zeile label{font-size:15px;min-width:210px}
@@ -383,7 +384,7 @@
       <div id="modell"></div>
       <div class="modell-fuss">
         <p id="modell-text"></p>
-        <div class="modell-knoepfe"><button type="button" class="btn-sek" id="modell-masse-knopf" aria-pressed="false" title="Dachflächen vermassen: Kantenlängen, Grundfläche und Neigung">📐 Masse</button><button type="button" class="btn-sek" id="modell-links" aria-label="Ansicht nach links drehen">⟲</button><button type="button" class="btn-sek" id="modell-rechts" aria-label="Ansicht nach rechts drehen">⟳</button></div>
+        <div class="modell-knoepfe"><button type="button" class="btn-sek" id="modell-masse-knopf" aria-pressed="false" title="Dachflächen vermassen: Kantenlängen, Grundfläche und Neigung">📐 Masse</button><button type="button" class="btn-sek" id="modell-surf" aria-pressed="false" title="Kamine, Lukarnen, Lüftungen und Bäume aus dem Höhenmodell swissSURFACE3D erkennen und bei der Belegung aussparen">⛰ Dachaufbauten</button><button type="button" class="btn-sek" id="modell-links" aria-label="Ansicht nach links drehen">⟲</button><button type="button" class="btn-sek" id="modell-rechts" aria-label="Ansicht nach rechts drehen">⟳</button></div>
       </div>
       <div id="modell-masse" hidden></div>
       <div class="beleg" id="beleg" hidden>
@@ -740,8 +741,8 @@
     UMFELD = await loadUmfeld(E, N, egid).catch(e => { console.warn("Umfeld", e); return null; });
     step("ort", zone && ew ? "ok" : "warn");
     await rmpGeladen;
-    [MODELL3D, DSMD] = await Promise.all([lade3D(E, N, egid).catch(e => { console.warn("3D", e); return null; }),
-      ladeDSM(E, N).catch(e => { console.warn("swissSURFACE3D", e); return null; })]);
+    MODELL3D = await lade3D(E, N, egid).catch(e => { console.warn("3D", e); return null; });
+    DSMD = null; SURF = false;                    // Höhenmodell erst, wenn «Dachaufbauten» eingeschaltet wird
     HOEHE = await hoeheP;
     show(label, a, E, N, roofs, gwr, zone, ew, schutz);
     setTimeout(() => $("#progress").classList.remove("show"), 600);
@@ -1786,7 +1787,8 @@
      Erkennt Dachaufbauten: je gewählter Dachfläche eine Ebene robust an die Höhenzellen anpassen; Zellen mehr als
      HIND_HOCH darüber (Kamin, Lukarne, Lüftung, Baum) oder HIND_TIEF darunter (Dacheinschnitt, Terrasse) sind Hindernisse.
      Module halten HIND_ABST Abstand. Bündige Dachfenster sieht das Höhenmodell nicht. */
-  let DSMD = null, HIND = null;
+  // Optional (Patrick 22.12.2026): standardmässig aus, Knopf «Dachaufbauten» beim 3D-Entwurf schaltet ein (lädt dann erst)
+  let DSMD = null, HIND = null, SURF = false;
   const HIND_HOCH = 0.35, HIND_TIEF = 0.6, HIND_ABST = 0.2;
   async function ladeDSM(E, N) {
     const d = await getJSON(`/api/dsm?e=${Math.round(E)}&n=${Math.round(N)}`);
@@ -1807,7 +1809,7 @@
     return Math.hypot(a[0] + u * vx - p[0], a[1] + u * vy - p[1]); }));
   // flaechen: [{bb: [x0, y0, x1, y1] lokal, innen(x, y), z(x, y) Dachhöhe im Modell, n Normale}]; zuLv/zuLokal: lokal ↔ LV95
   function hindernisse(flaechen, zuLv, zuLokal) {
-    const D = DSMD; if (!D) return null;
+    const D = DSMD; if (!SURF || !D) return null;
     const pts = []; let unsicher = 0, geprueft = 0;
     flaechen.forEach(f => {
       const ek = [[f.bb[0], f.bb[1]], [f.bb[2], f.bb[1]], [f.bb[0], f.bb[3]], [f.bb[2], f.bb[3]]].map(([x, y]) => zuLv(x, y));
@@ -2334,11 +2336,25 @@
         <p class="muted" style="margin:8px 0 0;font-size:13px">${echt ? "Aus swissBUILDINGS3D (swisstopo)" : "Aus den Dachflächen von Sonnendach.ch, Gebäudeform geschätzt"}: schwarze Masse = wahre Kantenlängen auf dem Dach, grüne Masse = Grundriss des Dachs am Boden (waagrecht, mit Vordach) und Grundfläche je Dachfläche, blau = waagrechtes Mass von unter der Traufe bis unter den First je Dachfläche, braun = Traufhöhe (tiefster Punkt der Dachfläche über ${echt ? "Terrain" : "Boden, aus der Geschosszahl geschätzt"}), First = höchster Punkt. Richtung 0° = Süd. Genauigkeit etwa ±0.5 m – für die Offerte vor Ort nachmessen.</p>`;
     }
     knopf.onclick = () => { modellMasse = !modellMasse; render3D(LETZT3D[0], LETZT3D[1], LETZT3D[2]); };
+    const surfKnopf = $("#modell-surf");
+    surfKnopf.setAttribute("aria-pressed", String(SURF));
+    surfKnopf.onclick = async () => {
+      if (!AUSWAHL) return;
+      SURF = !SURF; surfKnopf.setAttribute("aria-pressed", String(SURF));
+      if (SURF && !DSMD) {
+        surfKnopf.disabled = true; surfKnopf.textContent = "⛰ lädt …";
+        DSMD = await ladeDSM(AUSWAHL.E, AUSWAHL.N).catch(e => { console.warn("swissSURFACE3D", e); return null; });
+        surfKnopf.disabled = false; surfKnopf.textContent = "⛰ Dachaufbauten";
+        if (!DSMD) { SURF = false; surfKnopf.setAttribute("aria-pressed", "false"); showErr("Das Höhenmodell swissSURFACE3D konnte nicht geladen werden."); return; }
+      }
+      BELEG.platz = 0;                                   // Platz neu bestimmen (mit bzw. ohne Dachaufbauten)
+      renderVarianten(AUSWAHL.surfaces, AUSWAHL.g, AUSWAHL.ew);
+    };
     $("#modell-text").innerHTML = ideal && module
       ? `<b>Entwurf «${ideal.eigen ? "Ihre Belegung" : "Wirtschaftlich ideal"}»:</b> ${module} Module, ca. ${fmt(module * MODUL.kwp, 1)} kWp${ideal.kap ? `, Speicher ${fmt(ideal.kap, ideal.kap % 1 ? 1 : 0)} kWh` : ""}.${module * MODUL.kwp < ideal.kwp * 0.85 ? ` Die Rechnung geht von ${fmt(ideal.kwp, 1)} kWp aus; im Entwurf mit Randabstand passen nicht alle Module aufs Dach.` : ""} Gebäudehöhe und Modulfelder geschätzt – Kamine, Fenster und Abstände klärt die Planung vor Ort.`
       : `<b>Entwurf:</b> Gebäude aus den Dachflächen von Sonnendach.ch, Höhe geschätzt.${ideal ? ` Auf den gewählten Flächen hat mit ${fmt(MODUL.rand * 100)} cm Randabstand kein Modulfeld Platz (die Rechnung geht von ${fmt(ideal.kwp, 1)} kWp aus) – bitte eine grössere Fläche wählen.` : ""}`;
     if (!echt && MODELL3D && MODELL3D.aussen) $("#modell-text").innerHTML += ` <br><small>Echte 3D-Gebäudemodelle (swissBUILDINGS3D) sind im Moment nur im Umkreis von ${REGION3D.km} km um ${REGION3D.name} verfügbar – hier ist das Gebäude aus den Dachflächen geschätzt.</small>`;
-    if (module) $("#modell-text").innerHTML += `<small>${esc(hindText())}</small>`;
+    if (module && SURF) $("#modell-text").innerHTML += `<small>${esc(hindText())}</small>`;
     if (echt) $("#modell-text").innerHTML = $("#modell-text").innerHTML.replace("Gebäudehöhe und Modulfelder geschätzt", "Gebäude und Nachbarn aus swissBUILDINGS3D (swisstopo), Modulfelder geschätzt").replace("Gebäude aus den Dachflächen von Sonnendach.ch, Höhe geschätzt.", "Gebäude und Nachbarn aus swissBUILDINGS3D (swisstopo).");
     karte.hidden = false;
     $("#modell-links").onclick = () => { modellDreh -= 45; render3D(LETZT3D[0], LETZT3D[1], LETZT3D[2]); };
