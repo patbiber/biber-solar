@@ -1753,7 +1753,7 @@
   /* ---------- Echte Gebäude aus swissBUILDINGS3D (swisstopo), aufbereitet von sb3d/aufbereiten.py ----------
      daten/3d/<E_km>_<N_km>.json: {"o":[E0,N0], "b":[[egid, boden_dm, [x,y,z,…] in dm]]}; nur Region um Bubikon. */
   let MODELL3D = null, LETZT3D = null;
-  const REGION3D = { E: 2703453, N: 1236347, km: 30, name: "Bubikon" };   // muss zu sb3d/aufbereiten.py passen
+  const REGION3D = { E: 2703453, N: 1236347, km: 60, name: "Bubikon" };   // muss zu sb3d/aufbereiten.py passen
   async function lade3D(E, N, egid, frei) {
     if (Math.hypot(E - REGION3D.E, N - REGION3D.N) > REGION3D.km * 1000) return { aussen: true };
     const R = 45, keys = new Set();
